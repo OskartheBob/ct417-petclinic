@@ -22,34 +22,20 @@ import org.springframework.samples.petclinic.model.Owner;
 import org.springframework.samples.petclinic.model.Pet;
 import org.springframework.samples.petclinic.model.PetType;
 import org.springframework.samples.petclinic.model.Specialty;
-import org.springframework.samples.petclinic.model.Vet;
-import org.springframework.samples.petclinic.model.Visit;
 
 
 /**
- * Mostly used as a facade so all controllers have a single point of entry
- *
+ * Provides a shared facade for clinic operations while allowing 
+ * specialised Visit and Vet service interfaces.
  * @author Michael Isvy
  * @author Vitaliy Fedoriv
  */
-public interface ClinicService {
+public interface ClinicService extends VisitService, VetService {
 
 	Pet findPetById(int id) throws DataAccessException;
 	Collection<Pet> findAllPets() throws DataAccessException;
 	void savePet(Pet pet) throws DataAccessException;
 	void deletePet(Pet pet) throws DataAccessException;
-
-	Collection<Visit> findVisitsByPetId(int petId);
-	Visit findVisitById(int visitId) throws DataAccessException;
-	Collection<Visit> findAllVisits() throws DataAccessException;
-	void saveVisit(Visit visit) throws DataAccessException;
-	void deleteVisit(Visit visit) throws DataAccessException;
-	
-	Vet findVetById(int id) throws DataAccessException;
-	Collection<Vet> findVets() throws DataAccessException;
-	Collection<Vet> findAllVets() throws DataAccessException;
-	void saveVet(Vet vet) throws DataAccessException;
-	void deleteVet(Vet vet) throws DataAccessException;
 	
 	Owner findOwnerById(int id) throws DataAccessException;
 	Collection<Owner> findAllOwners() throws DataAccessException;
