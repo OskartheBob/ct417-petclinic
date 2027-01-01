@@ -19,6 +19,7 @@ package org.springframework.samples.petclinic.repository.jdbc;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.samples.petclinic.model.Visit;
 
+import org.springframework.samples.petclinic.model.VisitStatus;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Date;
@@ -36,6 +37,7 @@ class JdbcVisitRowMapper implements RowMapper<Visit> {
         Date visitDate = rs.getDate("visit_date");
         visit.setDate(new Date(visitDate.getTime()));
         visit.setDescription(rs.getString("description"));
+	visit.changeStatus(VisitStatus.valueOf(rs.getString("status")));
         return visit;
     }
 }

@@ -17,6 +17,8 @@ package org.springframework.samples.petclinic.model;
 
 import java.util.Date;
 
+import javax.persistence.EnumType;
+import javax.persistence.Enumerated;
 import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.JoinColumn;
@@ -68,6 +70,39 @@ public class Visit extends BaseEntity {
     @JoinColumn(name = "pet_id")
     private Pet pet;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private VisitStatus status = VisitStatus.SCHEDULED;
+
+    public void changeStatus(VisitStatus requestedStatus) {
+
+    if (requestedStatus == null) {
+        throw new IllegalArgumentException("Visit status cannot be null");
+    }
+
+    // Repeating the current state is a successful no-op.
+    if (requestedStatus == this.status) {
+        return;
+    }
+
+    // Only scheduled visits may transition to another status.
+    if (this.status != VisitStatus.SCHEDULED) {
+        throw new InvalidVisitStatusTransitionException(
+            "Cannot change a " + this.status + " visit to " + requestedStatus
+        );
+    }
+
+    // Scheduled visits may only become completed or cancelled.
+    if (requestedStatus != VisitStatus.COMPLETED
+            && requestedStatus != VisitStatus.CANCELLED) {
+        throw new InvalidVisitStatusTransitionException(
+            "Invalid visit status transition"
+        );
+    }
+
+    this.status = requestedStatus;
+    }
+
 
     /**
      * Creates a new instance of Visit for the current date
@@ -84,6 +119,10 @@ public class Visit extends BaseEntity {
      */
     public Date getDate() {
         return this.date;
+    }
+
+    public VisitStatus getStatus() {
+        return this.status;
     }
 
     /**

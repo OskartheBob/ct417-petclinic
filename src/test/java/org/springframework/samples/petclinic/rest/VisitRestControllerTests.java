@@ -16,6 +16,7 @@
 
 package org.springframework.samples.petclinic.rest;
 
+import static org.mockito.Mockito.verify;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -49,6 +50,9 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.test.context.web.WebAppConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.samples.petclinic.model.VisitStatus;
+import org.springframework.samples.petclinic.model.InvalidVisitStatusTransitionException;
+import org.springframework.samples.petclinic.service.VisitNotFoundException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -294,5 +298,117 @@ public class VisitRestControllerTests {
             	.accept(MediaType.APPLICATION_JSON))
         	.andExpect(status().isBadRequest());
 	}
+
+	@Test
+@WithMockUser(roles="OWNER_ADMIN")
+public void testChangeVisitStatusSuccess() throws Exception {
+
+    Visit visit = visits.get(0);
+    visit.changeStatus(VisitStatus.COMPLETED);
+
+    given(clinicService.changeVisitStatus(2, VisitStatus.COMPLETED))
+        .willReturn(visit);
+
+    this.mockMvc.perform(put("/api/visits/2/status")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"status\":\"COMPLETED\"}")
+            .accept(MediaType.APPLICATION_JSON))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("COMPLETED"));
+}
+
+@Test
+@WithMockUser(roles="OWNER_ADMIN")
+public void testChangeVisitStatusToCancelled() throws Exception {
+    Visit visit = visits.get(0);
+    visit.changeStatus(VisitStatus.CANCELLED);
+
+    given(this.clinicService.changeVisitStatus(2, VisitStatus.CANCELLED))
+        .willReturn(visit);
+
+    this.mockMvc.perform(put("/api/visits/2/status")
+            .content("{\"status\":\"CANCELLED\"}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .accept(MediaType.APPLICATION_JSON))
+        .andExpect(status().isOk());
+
+    verify(this.clinicService).changeVisitStatus(2, VisitStatus.CANCELLED);
+}
+
+@Test
+@WithMockUser(roles="OWNER_ADMIN")
+public void testChangeVisitStatusNoOp() throws Exception {
+    Visit visit = visits.get(0);
+
+    given(this.clinicService.changeVisitStatus(2, VisitStatus.SCHEDULED))
+        .willReturn(visit);
+
+    this.mockMvc.perform(put("/api/visits/2/status")
+            .content("{\"status\":\"SCHEDULED\"}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .accept(MediaType.APPLICATION_JSON))
+        .andExpect(status().isOk());
+
+    verify(this.clinicService).changeVisitStatus(2, VisitStatus.SCHEDULED);
+}
+
+@Test
+@WithMockUser(roles="OWNER_ADMIN")
+public void testChangeVisitStatusInvalidValue() throws Exception {
+    this.mockMvc.perform(put("/api/visits/2/status")
+            .content("{\"status\":\"INVALID\"}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .accept(MediaType.APPLICATION_JSON))
+        .andExpect(status().isBadRequest());
+}
+
+@Test
+@WithMockUser(roles="OWNER_ADMIN")
+public void testChangeVisitStatusMissingValue() throws Exception {
+    this.mockMvc.perform(put("/api/visits/2/status")
+            .content("{}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .accept(MediaType.APPLICATION_JSON))
+        .andExpect(status().isBadRequest());
+}
+
+@Test
+@WithMockUser(roles="OWNER_ADMIN")
+public void testChangeVisitStatusNotFound() throws Exception {
+    given(this.clinicService.changeVisitStatus(999, VisitStatus.COMPLETED))
+        .willThrow(new VisitNotFoundException("Visit not found: 999"));
+
+    this.mockMvc.perform(put("/api/visits/999/status")
+            .content("{\"status\":\"COMPLETED\"}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .accept(MediaType.APPLICATION_JSON))
+        .andExpect(status().isNotFound());
+}
+
+@Test
+@WithMockUser(roles="OWNER_ADMIN")
+public void testChangeVisitStatusInvalidTransition() throws Exception {
+    given(this.clinicService.changeVisitStatus(2, VisitStatus.SCHEDULED))
+        .willThrow(new InvalidVisitStatusTransitionException(
+            "Cannot change a completed visit back to scheduled"));
+
+    this.mockMvc.perform(put("/api/visits/2/status")
+            .content("{\"status\":\"SCHEDULED\"}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .accept(MediaType.APPLICATION_JSON))
+        .andExpect(status().isConflict());
+}
+
+@Test
+@WithMockUser(roles="OWNER_ADMIN")
+public void testChangeVisitStatusMalformedJson() throws Exception {
+    this.mockMvc.perform(put("/api/visits/2/status")
+            .content("{\"status\":")
+            .contentType(MediaType.APPLICATION_JSON)
+            .accept(MediaType.APPLICATION_JSON))
+        .andExpect(status().isBadRequest());
+}
+
+
 
 }

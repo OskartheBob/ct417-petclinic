@@ -36,6 +36,7 @@ import org.springframework.samples.petclinic.repository.VetRepository;
 import org.springframework.samples.petclinic.repository.VisitRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.samples.petclinic.model.VisitStatus;
 
 /**
  * Mostly used as a facade for all Petclinic controllers
@@ -284,6 +285,25 @@ public class ClinicServiceImpl implements ClinicService {
 	public Collection<Visit> findVisitsByPetId(int petId) {
 		return visitRepository.findByPetId(petId);
 	}
+
+	@Override
+@Transactional
+public Visit changeVisitStatus(int visitId, VisitStatus requestedStatus) {
+
+    Visit visit = findVisitById(visitId);
+
+    if (visit == null) {
+        throw new VisitNotFoundException(
+            "Visit not found: " + visitId
+        );
+    }
+
+    visit.changeStatus(requestedStatus);
+
+    visitRepository.save(visit);
+
+    return visit;
+}
 	
 	
 
