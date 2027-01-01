@@ -246,4 +246,53 @@ public class VisitRestControllerTests {
         	.andExpect(status().isNotFound());
     }
 
+	@Test
+	@WithMockUser(roles="OWNER_ADMIN")
+		public void testGetVisitsByPetIdSuccess() throws Exception {
+
+    	given(this.clinicService.findVisitsByPetId(8)).willReturn(visits);
+
+    	this.mockMvc.perform(get("/api/visits/")
+        	    .param("petId", "8")
+            	.accept(MediaType.APPLICATION_JSON))
+        	.andExpect(status().isOk())
+        	.andExpect(content().contentType("application/json;charset=UTF-8"))
+        	.andExpect(jsonPath("$[0].pet.id").value(8))
+        	.andExpect(jsonPath("$[1].pet.id").value(8));
+	}
+
+	@Test
+	@WithMockUser(roles="OWNER_ADMIN")
+	public void testGetVisitsByPetIdEmpty() throws Exception {
+
+    	given(this.clinicService.findVisitsByPetId(8))
+        	.willReturn(new ArrayList<Visit>());
+
+    	this.mockMvc.perform(get("/api/visits/")
+        	    .param("petId", "8")
+            	.accept(MediaType.APPLICATION_JSON))
+        	.andExpect(status().isOk())
+        	.andExpect(content().json("[]"));
+	}
+
+	@Test
+	@WithMockUser(roles="OWNER_ADMIN")
+	public void testGetVisitsByPetIdMalformed() throws Exception {
+
+    	this.mockMvc.perform(get("/api/visits/")
+        	    .param("petId", "abc")
+            	.accept(MediaType.APPLICATION_JSON))
+        	.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	@WithMockUser(roles="OWNER_ADMIN")
+	public void testGetVisitsByPetIdNonPositive() throws Exception {
+
+    	this.mockMvc.perform(get("/api/visits/")
+        	    .param("petId", "0")
+            	.accept(MediaType.APPLICATION_JSON))
+        	.andExpect(status().isBadRequest());
+	}
+
 }
