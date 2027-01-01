@@ -22,6 +22,12 @@ import java.util.Collection;
 import javax.transaction.Transactional;
 import javax.validation.Valid;
 
+import java.util.Map;
+
+import org.springframework.samples.petclinic.model.VisitStatus;
+import org.springframework.samples.petclinic.model.InvalidVisitStatusTransitionException;
+import org.springframework.samples.petclinic.service.VisitNotFoundException;
+
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -143,5 +149,45 @@ public ResponseEntity<Collection<Visit>> getAllVisits(
 		this.visitService.deleteVisit(visit);
 		return new ResponseEntity<Void>(HttpStatus.NO_CONTENT);
 	}
+
+	@PreAuthorize("hasRole(@roles.OWNER_ADMIN)")
+@RequestMapping(
+    value = "/{visitId}/status",
+    method = RequestMethod.PUT,
+    consumes = MediaType.APPLICATION_JSON_VALUE,
+    produces = MediaType.APPLICATION_JSON_UTF8_VALUE
+)
+public ResponseEntity<Visit> changeVisitStatus(
+        @PathVariable("visitId") int visitId,
+        @RequestBody Map<String, String> request) {
+
+    if (request == null || request.get("status") == null
+            || request.get("status").trim().isEmpty()) {
+        return new ResponseEntity<Visit>(HttpStatus.BAD_REQUEST);
+    }
+
+    VisitStatus requestedStatus;
+
+    try {
+        requestedStatus = VisitStatus.valueOf(request.get("status"));
+    } catch (IllegalArgumentException exception) {
+        return new ResponseEntity<Visit>(HttpStatus.BAD_REQUEST);
+    }
+
+    try {
+        Visit updatedVisit =
+            visitService.changeVisitStatus(visitId, requestedStatus);
+
+        return new ResponseEntity<Visit>(updatedVisit, HttpStatus.OK);
+
+    } catch (VisitNotFoundException exception) {
+
+        return new ResponseEntity<Visit>(HttpStatus.NOT_FOUND);
+
+    } catch (InvalidVisitStatusTransitionException exception) {
+
+        return new ResponseEntity<Visit>(HttpStatus.CONFLICT);
+    }
+}
 
 }

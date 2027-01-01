@@ -19,6 +19,7 @@ import java.util.Collection;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.samples.petclinic.model.Visit;
+import org.springframework.samples.petclinic.model.VisitStatus;
 
 /**
  * Defines operations related to visits.
@@ -34,4 +35,6 @@ public interface VisitService {
     void saveVisit(Visit visit) throws DataAccessException;
 
     void deleteVisit(Visit visit) throws DataAccessException;
+
+    Visit changeVisitStatus(int visitId, VisitStatus requestedStatus);
 }

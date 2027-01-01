@@ -30,6 +30,8 @@ import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import org.springframework.samples.petclinic.model.VisitStatus;
+
 
 /**
  * @author Vitaliy Fedoriv
@@ -72,6 +74,20 @@ public class JacksonCustomVisitDeserializer extends StdDeserializer<Visit> {
 		visit.setDate(visitDate);
 		visit.setDescription(description);
 		visit.setPet(pet);
+		// Read status if supplied in the JSON
+JsonNode statusNode = node.get("status");
+
+if (statusNode != null) {
+    if (!statusNode.isTextual()) {
+        throw new IOException("Visit status must be a string");
+    }
+
+    try {
+        visit.changeStatus(VisitStatus.valueOf(statusNode.asText()));
+    } catch (IllegalArgumentException e) {
+        throw new IOException("Invalid visit status: " + statusNode.asText(), e);
+    }
+}
 		return visit;
 	}
 
