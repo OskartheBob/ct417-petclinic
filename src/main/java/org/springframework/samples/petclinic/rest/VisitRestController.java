@@ -22,6 +22,7 @@ import java.util.Collection;
 import javax.transaction.Transactional;
 import javax.validation.Valid;
 
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -52,16 +53,38 @@ public class VisitRestController {
 	@Autowired
 	private VisitService visitService;
 
-    @PreAuthorize( "hasRole(@roles.OWNER_ADMIN)" )
-	@RequestMapping(value = "", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_UTF8_VALUE)
-	public ResponseEntity<Collection<Visit>> getAllVisits(){
-		Collection<Visit> visits = new ArrayList<Visit>();
-		visits.addAll(this.visitService.findAllVisits());
-		if (visits.isEmpty()){
-			return new ResponseEntity<Collection<Visit>>(HttpStatus.NOT_FOUND);
-		}
-		return new ResponseEntity<Collection<Visit>>(visits, HttpStatus.OK);
-	}
+    @PreAuthorize("hasRole(@roles.OWNER_ADMIN)")
+@RequestMapping(value = "", method = RequestMethod.GET,
+        produces = MediaType.APPLICATION_JSON_UTF8_VALUE)
+public ResponseEntity<Collection<Visit>> getAllVisits(
+        @RequestParam(value = "petId", required = false) Integer petId) {
+
+    Collection<Visit> visits = new ArrayList<Visit>();
+
+    if (petId == null) {
+
+        // Preserve the existing full-list behaviour.
+        visits.addAll(this.visitService.findAllVisits());
+
+        if (visits.isEmpty()) {
+            return new ResponseEntity<Collection<Visit>>(HttpStatus.NOT_FOUND);
+        }
+
+    } else {
+
+        // Pet IDs must be positive integers.
+        if (petId <= 0) {
+            return new ResponseEntity<Collection<Visit>>(HttpStatus.BAD_REQUEST);
+        }
+
+        // Reuse the existing pet-specific repository lookup.
+        visits.addAll(this.visitService.findVisitsByPetId(petId));
+
+        // A filtered empty result is a successful empty collection.
+    }
+
+    return new ResponseEntity<Collection<Visit>>(visits, HttpStatus.OK);
+}
 
     @PreAuthorize( "hasRole(@roles.OWNER_ADMIN)" )
 	@RequestMapping(value = "/{visitId}", method = RequestMethod.GET, produces = MediaType.APPLICATION_JSON_UTF8_VALUE)

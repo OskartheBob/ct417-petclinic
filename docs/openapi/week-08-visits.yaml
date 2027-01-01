@@ -1,0 +1,143 @@
+openapi: 3.0.3
+
+info:
+  title: PetClinic Visits API
+  description: >
+    API contract for retrieving visits and the optional petId
+    filter introduced for CR-02.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:9966/petclinic
+    description: Local PetClinic application
+
+paths:
+  /api/visits:
+    get:
+      summary: Retrieve visits
+      description: >
+        Without petId, returns the existing full visits collection.
+        When petId is supplied, returns visits belonging to that pet.
+        The existing unfiltered empty-collection behaviour is HTTP 404.
+        A filtered request with no matching visits returns HTTP 200
+        and an empty collection.
+      parameters:
+        - name: petId
+          in: query
+          required: false
+          description: Positive integer identifying the pet.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+
+      responses:
+        '200':
+          description: >
+            Visits returned successfully. For a filtered request,
+            every returned Visit belongs to the requested pet.
+            An empty filtered result is an empty JSON array.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Visit'
+
+        '400':
+          description: >
+            The petId parameter is malformed or is not a positive
+            integer.
+
+        '404':
+          description: >
+            The unfiltered visits collection is empty.
+            This preserves the inherited full-list behaviour.
+
+  /api/visits/{visitId}:
+    get:
+      summary: Retrieve an individual visit
+      description: >
+        Existing route. visitId identifies the visit, not the pet.
+      parameters:
+        - name: visitId
+          in: path
+          required: true
+          description: ID of the visit.
+          schema:
+            type: integer
+            format: int32
+
+      responses:
+        '200':
+          description: Visit returned successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Visit'
+
+        '404':
+          description: Visit not found.
+
+components:
+  schemas:
+    Visit:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+          nullable: true
+        date:
+          type: string
+          pattern: '^\\d{4}/\\d{2}/\\d{2}$'
+          description: Visit date in yyyy/MM/dd format.
+        description:
+          type: string
+        pet:
+          $ref: '#/components/schemas/Pet'
+
+    Pet:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+          nullable: true
+        name:
+          type: string
+        birthDate:
+          type: string
+          pattern: '^\\d{4}/\\d{2}/\\d{2}$'
+        type:
+          $ref: '#/components/schemas/PetType'
+        owner:
+          $ref: '#/components/schemas/Owner'
+
+    PetType:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+          nullable: true
+        name:
+          type: string
+
+    Owner:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+          nullable: true
+        firstName:
+          type: string
+        lastName:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        telephone:
+          type: string
